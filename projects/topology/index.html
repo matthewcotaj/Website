@@ -449,7 +449,7 @@ canvas{display:block;width:100%;height:auto;border-radius:2px}
         var dz = p.m - p.t * Math.cos(kx) - p.t * Math.cos(ky);
         return { a: dz, d: -dz, bRe: dx, bIm: -dy };
       },
-      note: "H(k) = sin(k_x) σ_x + sin(k_y) σ_y + (m - cos k_x - cos k_y) σ_z. The gap closes, and the Chern number changes, at m = 0 and m = ±2t: C = -1 for 0 < m < 2t, +1 for -2t < m < 0, and 0 for |m| > 2t."
+      note: "H(k) = t sin(k_x) σ_x + t sin(k_y) σ_y + (m - t cos k_x - t cos k_y) σ_z. The gap closes, and the Chern number changes, at m = 0 and m = ±2t: C = -1 for 0 < m < 2t, +1 for -2t < m < 0, and 0 for |m| > 2t."
     },
     haldane: {
       label: "Haldane",
