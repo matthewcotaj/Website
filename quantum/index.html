@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>|&psi;&rang; &middot; Matthew Cotaj</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ink:#e9ecf5;
+  --ink-2:#a3abc2;
+  --ink-3:#6b738c;
+  --line:rgba(170,185,230,.16);
+  --glass:rgba(10,12,22,.58);
+  --accent:#8fe3ff;
+  --accent-2:#c79bff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#03040a;color:var(--ink);overflow:hidden}
+body{
+  font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:12px;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas#gl.drag{cursor:grabbing}
+
+/* ---------- title ---------- */
+.title{position:fixed;top:clamp(18px,4vh,40px);left:clamp(18px,4vw,48px);pointer-events:none;max-width:min(440px,80vw)}
+.kicker{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--ink-3)}
+.title h1{
+  margin:6px 0 0;font-family:Spectral,Georgia,serif;font-weight:300;font-style:italic;
+  font-size:clamp(46px,7vw,84px);line-height:1;letter-spacing:-.02em;
+  background:linear-gradient(100deg,#bff3ff 0%,#d9c2ff 45%,#ffc1dc 75%,#ffe3a8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(150,200,255,.18));
+}
+.title p{margin:10px 0 0;font-family:Spectral,Georgia,serif;font-size:clamp(15px,1.5vw,18px);font-weight:300;color:var(--ink-2);line-height:1.45}
+.ket{margin-top:16px;font-family:Spectral,Georgia,serif;font-style:italic;font-size:clamp(16px,1.6vw,20px);color:var(--ink)}
+.ket .op{font-style:normal;color:var(--ink-3)}
+.facts{margin-top:8px;font-size:11px;line-height:1.7;color:var(--ink-3)}
+.facts b{color:var(--ink-2);font-weight:500}
+.blurb{margin-top:10px;font-family:Spectral,Georgia,serif;font-size:14px;line-height:1.5;color:var(--ink-2);max-width:360px;transition:opacity .4s}
+
+.back{
+  position:fixed;top:clamp(18px,4vh,40px);right:clamp(18px,4vw,48px);
+  color:var(--ink-2);text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  padding:8px 12px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:color .2s,border-color .2s;
+}
+.back:hover{color:var(--ink);border-color:rgba(190,210,255,.4)}
+
+/* ---------- dock ---------- */
+.dock{
+  position:fixed;left:50%;bottom:clamp(14px,3vh,28px);transform:translateX(-50%);
+  width:min(980px,calc(100vw - 28px));
+  background:var(--glass);border:1px solid var(--line);
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);
+  transition:opacity .35s, transform .35s;
+}
+.dock.min .collapsible{display:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.row.split{justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font:inherit;font-size:11px;color:var(--ink-2);background:rgba(255,255,255,.025);
+  border:1px solid var(--line);padding:6px 10px;cursor:pointer;white-space:nowrap;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.chip:hover{color:var(--ink);border-color:rgba(190,210,255,.38)}
+.chip[aria-pressed="true"]{color:#fff;border-color:rgba(160,220,255,.7);background:rgba(120,190,255,.12)}
+.chip .s{color:var(--ink-3);margin-left:6px}
+.chip sub{font-size:.8em;line-height:0}
+.chip[aria-pressed="true"] .s{color:var(--accent)}
+
+.label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+.kets{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ketbox{display:inline-flex;align-items:center;gap:2px;font-family:Spectral,Georgia,serif;font-size:17px;color:var(--ink)}
+.ketbox .br{color:var(--ink-3);font-weight:300}
+.ketbox select{
+  font:inherit;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink);
+  background:rgba(255,255,255,.04);border:1px solid var(--line);padding:3px 4px;margin:0 1px;cursor:pointer;
+  -webkit-appearance:none;appearance:none;text-align:center;min-width:34px;
+}
+.ketbox select:focus-visible{outline:1px solid var(--accent)}
+.ketbox select option{background:#0b0e1a;color:var(--ink)}
+.ketbox.off{opacity:.35}
+.phase-sel select{min-width:58px}
+
+.btn{
+  font:inherit;font-size:11px;letter-spacing:.06em;color:var(--ink-2);background:transparent;
+  border:1px solid var(--line);padding:7px 11px;cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.btn:hover{color:var(--ink);border-color:rgba(190,210,255,.38)}
+.btn[aria-pressed="true"]{color:#fff;border-color:rgba(199,155,255,.7);background:rgba(170,120,255,.13)}
+.btn.measure{color:#06131a;background:linear-gradient(100deg,#9cecff,#d6b8ff);border-color:transparent;font-weight:500}
+.btn.measure:hover{filter:brightness(1.1)}
+.btn.measure:active{transform:translateY(1px)}
+.slider{display:inline-flex;align-items:center;gap:8px;color:var(--ink-3);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.slider input{width:96px;accent-color:#b9a5ff}
+.count{font-size:11px;color:var(--ink-3);min-width:120px;text-align:right}
+.count b{color:var(--ink-2);font-weight:500}
+.mini{position:absolute;top:-30px;right:0;font:inherit;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);background:var(--glass);border:1px solid var(--line);border-bottom:0;padding:6px 10px;cursor:pointer}
+.mini:hover{color:var(--ink)}
+
+.hint{position:fixed;right:clamp(18px,4vw,48px);top:calc(clamp(18px,4vh,40px) + 44px);font-size:10px;letter-spacing:.14em;color:var(--ink-3);text-align:right;line-height:1.9;pointer-events:none;text-transform:uppercase}
+.hint kbd{font:inherit;color:var(--ink-2);border:1px solid var(--line);padding:0 5px}
+
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;background:#03040a;transition:opacity 1.6s ease .2s}
+#intro.gone{opacity:0}
+#intro div{font-family:Spectral,Georgia,serif;font-style:italic;font-weight:300;font-size:clamp(20px,3vw,30px);color:var(--ink-2);opacity:0;animation:introText 2.6s ease forwards}
+@keyframes introText{0%{opacity:0;transform:translateY(6px);filter:blur(4px)}35%{opacity:1;transform:none;filter:none}75%{opacity:1}100%{opacity:0}}
+
+#nogl{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-family:Spectral,Georgia,serif;font-size:20px;color:var(--ink-2)}
+
+@media (max-width:760px){
+  .title{top:68px}
+  .back{font-size:10px;padding:7px 10px}
+  .title p,.blurb,.facts{display:none}
+  .hint{display:none}
+  .dock{padding:10px}
+  .slider input{width:80px}
+  .count{min-width:0}
+}
+@media (max-height:620px){ .blurb{display:none} }
+@media (prefers-reduced-motion:reduce){ #intro div{animation:none;opacity:1} }
+</style>
+
+<canvas id="gl"></canvas>
+
+<div class="title">
+  <div class="kicker">Element 115 &middot; you found it</div>
+  <h1>|&psi;&rang;</h1>
+  <p>A hydrogen atom, solved exactly and left to evolve in time.</p>
+  <div class="ket" id="ketLabel"></div>
+  <div class="facts" id="facts"></div>
+  <div class="blurb" id="blurb"></div>
+</div>
+
+<a class="back" href="../index.html">&larr; Back to the site</a>
+<div class="hint">drag to rotate &middot; scroll to zoom<br><kbd>space</kbd> pause &middot; <kbd>M</kbd> measure &middot; <kbd>C</kbd> cutaway</div>
+
+<div class="dock" id="dock">
+  <button class="mini" id="miniBtn" type="button">Hide controls</button>
+  <div class="row collapsible">
+    <div class="chips" id="presets"></div>
+  </div>
+  <div class="row split collapsible">
+    <div class="kets">
+      <span class="label">State</span>
+      <span class="ketbox" id="ket0"><span class="br">|</span><select data-f="n" aria-label="n of first state"></select><select data-f="l" aria-label="l of first state"></select><select data-f="m" aria-label="m of first state"></select><span class="br">&rang;</span></span>
+      <span class="ketbox phase-sel" id="phaseBox"><select id="phaseSel" aria-label="relative phase of the second state" title="Relative phase of the second state">
+        <option value="0">+</option><option value="0.5">+ i</option><option value="1">&minus;</option><option value="1.5">&minus; i</option>
+      </select></span>
+      <span class="ketbox" id="ket1"><span class="br">|</span><select data-f="n" aria-label="n of second state"></select><select data-f="l" aria-label="l of second state"></select><select data-f="m" aria-label="m of second state"></select><span class="br">&rang;</span></span>
+      <button class="btn" id="secondBtn" type="button" aria-pressed="true" title="Superpose a second state">2 states</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="phaseBtn" type="button" aria-pressed="true" title="Color by the complex phase of psi (P)">Phase color</button>
+      <button class="btn" id="cutBtn" type="button" aria-pressed="false" title="Cut away the near half to see the nodes (C)">Cutaway</button>
+      <button class="btn" id="pauseBtn" type="button" aria-pressed="false" title="Pause time evolution (space)">Pause</button>
+    </div>
+  </div>
+  <div class="row split">
+    <div class="row">
+      <button class="btn measure" id="measureBtn" type="button" title="Measure the position once (M)">Measure</button>
+      <button class="btn" id="streamBtn" type="button" aria-pressed="false" title="Measure many identically prepared atoms">Stream detections</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="row collapsible">
+      <label class="slider">Time<input type="range" id="speed" min="0" max="2.5" step="0.01" value="1"></label>
+      <label class="slider">Glow<input type="range" id="glow" min="0.3" max="3" step="0.01" value="1"></label>
+    </div>
+  </div>
+</div>
+
+<div id="intro"><div>You found the wavefunction.</div></div>
+<div id="nogl">This page needs WebGL, which this browser has turned off.<br><br><a href="../index.html" style="color:#9cecff">&larr; Back to the site</a></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================================================================
+     Physics: hydrogen eigenstates in atomic units (a0 = 1, hbar = 1)
+       psi_nlm(r, theta, phi) = R_nl(r) Y_lm(theta, phi)
+       R_nl = N_nl rho^l e^(-rho/2) L^(2l+1)_(n-l-1)(rho),  rho = 2r/n
+       E_n  = -1 / (2 n^2) hartree
+     A superposition sum_i c_i psi_i e^(-i E_i t) is evolved exactly.
+     ================================================================ */
+  var HARTREE_EV = 27.211386, HBAR_EV_S = 6.582119569e-16;
+  var GAMMA = 1.18;   // density -> emission exponent: above 1 sharpens the lobes
+  var LETTERS = "spdfgh";
+
+  function fact(k) { var f = 1; for (var i = 2; i <= k; i++) f *= i; return f; }
+  function radialNorm(n, l) { return Math.sqrt(Math.pow(2 / n, 3) * fact(n - l - 1) / (2 * n * fact(n + l))); }
+  function ylmNorm(l, m) { var a = Math.abs(m); return Math.sqrt((2 * l + 1) / (4 * Math.PI) * fact(l - a) / fact(l + a)); }
+  function energy(n) { return -0.5 / (n * n); }
+
+  function laguerre(k, alpha, x) {
+    if (k === 0) return 1;
+    var L0 = 1, L1 = 1 + alpha - x;
+    for (var i = 1; i < k; i++) { var L2 = ((2 * i + 1 + alpha - x) * L1 - (i + alpha) * L0) / (i + 1); L0 = L1; L1 = L2; }
+    return L1;
+  }
+  function legendre(l, am, x) {   // P_l^|m|(x) without the Condon-Shortley sign
+    var s = Math.sqrt(Math.max(0, 1 - x * x)), pmm = 1, f = 1;
+    for (var i = 0; i < am; i++) { pmm *= f * s; f += 2; }
+    if (l === am) return pmm;
+    var p1 = x * (2 * am + 1) * pmm;
+    if (l === am + 1) return p1;
+    var pl = 0;
+    for (var ll = am + 2; ll <= l; ll++) { pl = (x * (2 * ll - 1) * p1 - (ll + am - 1) * pmm) / (ll - am); pmm = p1; p1 = pl; }
+    return pl;
+  }
+  // complex value [re, im] of one normalized eigenstate at (x, y, z)
+  function psiKet(k, x, y, z) {
+    var r = Math.sqrt(x * x + y * y + z * z), rho = 2 * r / k.n;
+    var rad = Math.pow(rho, k.l) * Math.exp(-rho / 2) * laguerre(k.n - k.l - 1, 2 * k.l + 1, rho);
+    var ct = r > 1e-9 ? z / r : 1;
+    var v = k.norm * rad * legendre(k.l, Math.abs(k.m), ct), ph = k.m * Math.atan2(y, x);
+    return [v * Math.cos(ph), v * Math.sin(ph)];
+  }
+
+  /* ================================================================
+     State
+     ================================================================ */
+  var PRESETS = [
+    { id: "slosh",  name: "1s + 2p₀", sub: "sloshing", kets: [[1, 0, 0], [2, 1, 0]], phase: 0,
+      blurb: "Half 1s, half 2p. The two energies differ by 10.2 eV, so the cloud sloshes up and down through the nucleus every 0.41 fs: an oscillating dipole, which is exactly the source of the Lyman-α photon this atom would emit." },
+    { id: "orbit",  name: "2p₊₁ + 3d₊₂", sub: "orbiting", kets: [[2, 1, 1], [3, 2, 2]], phase: 0,
+      blurb: "Two states with angular momentum around z. Their interference leaves one bright lobe that circles the nucleus: the closest a stationary-state atom gets to a planet in orbit." },
+    { id: "breathe", name: "2s + 3s", sub: "breathing", kets: [[2, 0, 0], [3, 0, 0]], phase: 0,
+      blurb: "Two spherical states. Nothing can rotate, so the shells breathe in and out instead, trading weight between the inner and outer rings." },
+    { id: "f",      name: "4f<sub>xyz</sub>", sub: "Eu²⁺'s shell", kets: [[4, 3, 2], [4, 3, -2]], phase: 1,
+      blurb: "The 4f_xyz orbital, made from m = +2 and −2 with equal energy, so its shape never changes and only its phase turns. Eu²⁺ holds one electron in each of the seven 4f orbitals: the half-filled shell behind every magnet elsewhere on this site." },
+    { id: "d0",     name: "3d₀", sub: "stationary", kets: [[3, 2, 0]], phase: 0,
+      blurb: "A single eigenstate is stationary: |ψ|² never changes. Time only rotates the phase, e^(−iEt), which is the slow color cycle you see." },
+    { id: "ring",   name: "4f₊₃", sub: "phase vortex", kets: [[4, 3, 3]], phase: 0,
+      blurb: "m = 3: the phase winds three full turns around the z axis, so the colors circle the ring three times. Angular momentum, drawn directly." },
+    { id: "big",    name: "4d₊₁ + 5f₊₁", sub: "nodes", kets: [[4, 2, 1], [5, 3, 1]], phase: 0,
+      blurb: "Higher n means more nodes, the surfaces where ψ crosses zero. Turn on the cutaway to look inside at the nested shells." }
+  ];
+
+  var state = {
+    kets: [], two: true, phaseFrac: 0, presetId: null,
+    t: 0, paused: false, speed: 1, glow: 1,
+    phaseColor: true, cut: false, stream: false,
+    yaw: 0.7, pitch: 0.38, zoom: 1, vyaw: 0, vpitch: 0
+  };
+  var derived = null;   // normalization, extent, time scale
+
+  function makeKet(n, l, m) {
+    return { n: n, l: l, m: m, E: energy(n), norm: radialNorm(n, l) * ylmNorm(l, m) };
+  }
+  function activeKets() { return state.two ? state.kets : [state.kets[0]]; }
+  function ketName(k) {
+    var SUB = { "-": "₋", "+": "₊", "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄" };
+    if (k.l === 0) return k.n + "s";
+    var m = k.m === 0 ? "₀" : (k.m > 0 ? SUB["+"] : SUB["-"]) + SUB[String(Math.abs(k.m))];
+    return k.n + LETTERS[k.l] + m;
+  }
+
+  // Everything that depends on the chosen state but not on time.
+  function rederive() {
+    var ks = activeKets();
+    var same = ks.length === 2 && ks[0].n === ks[1].n && ks[0].l === ks[1].l && ks[0].m === ks[1].m;
+    if (same) ks = [ks[0]];
+    var amp = 1 / Math.sqrt(ks.length);
+    var nmax = Math.max.apply(null, ks.map(function (k) { return k.n; }));
+    var Rb = 2.3 * nmax * nmax + 5;   // bounding sphere for the ray march (bohr)
+
+    // Exposure. With distinct energies the time-averaged density is
+    // sum |c_i|^2 |psi_i|^2, so normalize to its peak and set the gain from
+    // the densest line of sight along x, y and z. Every state then comes out
+    // equally bright instead of some blowing out and some fading away.
+    var N = 40, hgrid = 2 * Rb / N, n1 = N + 1, dens = new Float32Array(n1 * n1 * n1), maxD = 0, idx = 0;
+    for (var i = 0; i <= N; i++) for (var j = 0; j <= N; j++) for (var q = 0; q <= N; q++, idx++) {
+      var x = -Rb + i * hgrid, y = -Rb + j * hgrid, z = -Rb + q * hgrid, dsum = 0;
+      for (var s = 0; s < ks.length; s++) { var v = psiKet(ks[s], x, y, z); dsum += amp * amp * (v[0] * v[0] + v[1] * v[1]); }
+      dens[idx] = dsum;
+      if (x * x + y * y + z * z > 0.09 && dsum > maxD) maxD = dsum;   // ignore the 1s cusp at the nucleus
+    }
+    var colMax = 0;
+    for (var a = 0; a <= N; a++) for (var bb = 0; bb <= N; bb++) {
+      var sx = 0, sy = 0, sz = 0;
+      for (var c2 = 0; c2 <= N; c2++) {
+        sx += Math.pow(Math.min(dens[(c2 * n1 + a) * n1 + bb] / maxD, 2), GAMMA);
+        sy += Math.pow(Math.min(dens[(a * n1 + c2) * n1 + bb] / maxD, 2), GAMMA);
+        sz += Math.pow(Math.min(dens[(a * n1 + bb) * n1 + c2] / maxD, 2), GAMMA);
+      }
+      colMax = Math.max(colMax, sx, sy, sz);
+    }
+    colMax *= hgrid;
+
+    // frame the camera on the radius that holds 97% of the probability
+    var bins = new Float64Array(64), tot = 0;
+    idx = 0;
+    for (i = 0; i <= N; i++) for (j = 0; j <= N; j++) for (q = 0; q <= N; q++, idx++) {
+      var rr = Math.sqrt(Math.pow(-Rb + i * hgrid, 2) + Math.pow(-Rb + j * hgrid, 2) + Math.pow(-Rb + q * hgrid, 2));
+      var bi = Math.min(63, Math.floor(rr / Rb * 64)); bins[bi] += dens[idx]; tot += dens[idx];
+    }
+    var run = 0, r97 = Rb;
+    for (i = 0; i < 64; i++) { run += bins[i]; if (run >= 0.97 * tot) { r97 = (i + 1) / 64 * Rb; break; } }
+
+    // time scale: a beat in ~7 s, or one phase turn in ~9 s for a stationary state
+    var dE = ks.length === 2 ? Math.abs(ks[0].E - ks[1].E) : 0;
+    var k = dE > 1e-9 ? (2 * Math.PI / 7) / dE : (2 * Math.PI / 9) / Math.abs(ks[0].E);
+
+    derived = { ks: ks, amp: amp, Rb: Rb, r97: r97, maxD: maxD, gain: 2.4 / colMax, dE: dE, timeScale: k, nmax: nmax };
+    resetWalkers();
+    updateLabels();
+  }
+
+  // complex coefficients at simulation time t
+  function coefs(t) {
+    var d = derived;
+    return d.ks.map(function (k, i) {
+      var ph = -k.E * t + (i === 1 ? Math.PI * state.phaseFrac : 0);
+      return [d.amp * Math.cos(ph), d.amp * Math.sin(ph)];
+    });
+  }
+  function psiAt(c, x, y, z) {
+    var re = 0, im = 0, ks = derived.ks;
+    for (var i = 0; i < ks.length; i++) {
+      var v = psiKet(ks[i], x, y, z);
+      re += c[i][0] * v[0] - c[i][1] * v[1];
+      im += c[i][0] * v[1] + c[i][1] * v[0];
+    }
+    return [re, im];
+  }
+
+  /* ================================================================
+     Measurement: Metropolis walkers sample positions from |psi(r, t)|^2
+     ================================================================ */
+  var walkers = [];
+  function resetWalkers() {
+    walkers = [];
+    for (var w = 0; w < 8; w++) {
+      var r = derived.nmax * derived.nmax * (0.6 + Math.random()), u = 2 * Math.random() - 1, p = 2 * Math.PI * Math.random(), s = Math.sqrt(1 - u * u);
+      walkers.push({ x: r * s * Math.cos(p), y: r * s * Math.sin(p), z: r * u, d: -1 });
+    }
+    burn = 300;
+  }
+  var burn = 0;
+  function stepWalker(w, c, nsteps) {
+    var sig = 0.45 + 0.42 * derived.nmax;
+    if (w.d < 0) { var v0 = psiAt(c, w.x, w.y, w.z); w.d = v0[0] * v0[0] + v0[1] * v0[1]; }
+    for (var s = 0; s < nsteps; s++) {
+      var x = w.x + gauss() * sig, y = w.y + gauss() * sig, z = w.z + gauss() * sig;
+      var v = psiAt(c, x, y, z), d = v[0] * v[0] + v[1] * v[1];
+      if (d >= w.d || Math.random() * w.d < d) { w.x = x; w.y = y; w.z = z; w.d = d; }
+    }
+  }
+  function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function sample(c, steps) {
+    var w = walkers[(Math.random() * walkers.length) | 0];
+    w.d = -1;                                   // the distribution moved since last time
+    if (burn > 0) { walkers.forEach(function (q) { q.d = -1; stepWalker(q, c, burn); }); burn = 0; }
+    stepWalker(w, c, steps);
+    var v = psiAt(c, w.x, w.y, w.z);
+    return { x: w.x, y: w.y, z: w.z, hue: Math.atan2(v[1], v[0]) / (2 * Math.PI) + 0.5 };
+  }
+
+  /* ================================================================
+     WebGL
+     ================================================================ */
+  var canvas = document.getElementById("gl");
+  var gl = canvas.getContext("webgl", { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+  if (!gl) { document.getElementById("nogl").style.display = "grid"; document.getElementById("intro").remove(); return; }
+
+  var VS_QUAD = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+
+  var FS_VOL = [
+    "precision highp float;",
+    "uniform vec2 uRes; uniform vec3 uCam,uR,uU,uF; uniform float uTanH,uRb;",
+    "uniform vec4 uK0,uK1; uniform vec2 uC0,uC1; uniform float uNK;",
+    "uniform float uMaxD,uGain,uGamma,uPhaseMode,uCut,uDim,uOff; uniform vec4 uFlash;",
+    "const float PI=3.14159265;",
+    "float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
+    // smooth cyclic palette: ice -> violet -> rose -> gold -> ice
+    "vec3 pal(float h){",
+    "  vec3 c0=vec3(.30,.86,1.0),c1=vec3(.58,.40,1.0),c2=vec3(1.0,.36,.62),c3=vec3(1.0,.76,.32);",
+    "  float a=h*6.2831853;",
+    "  float w0=pow(.5+.5*cos(a),2.2),w1=pow(.5+.5*cos(a-1.5708),2.2),w2=pow(.5+.5*cos(a-3.14159),2.2),w3=pow(.5+.5*cos(a-4.71239),2.2);",
+    "  return (c0*w0+c1*w1+c2*w2+c3*w3)/(w0+w1+w2+w3);",
+    "}",
+    // density palette for the phase-off mode
+    "vec3 dpal(float d){return mix(mix(vec3(.18,.22,.75),vec3(.55,.35,1.0),smoothstep(0.,.35,d)),vec3(.75,.95,1.0),smoothstep(.35,1.,d));}",
+    // one normalized hydrogen eigenstate: k = (n, l, m, norm)
+    "vec2 ket(vec3 p,vec4 k){",
+    "  int n=int(k.x+.5),l=int(k.y+.5),mi=int(abs(k.z)+.5);",
+    "  float r=length(p),rho=2.*r/k.x,al=2.*k.y+1.;",
+    "  int deg=n-l-1; float L0=1.,L1=1.+al-rho,Lk=1.;",
+    "  if(deg>=1)Lk=L1;",
+    "  for(int i=1;i<6;i++){if(i>=deg)break;float L2=((2.*float(i)+1.+al-rho)*L1-(float(i)+al)*L0)/(float(i)+1.);L0=L1;L1=L2;Lk=L2;}",
+    "  float rl=1.; for(int i=0;i<6;i++){if(i>=l)break;rl*=rho;}",
+    "  float R=rl*exp(-.5*rho)*Lk;",
+    "  float ct=r>1e-6?p.z/r:1.,st=sqrt(max(0.,1.-ct*ct));",
+    "  float pmm=1.,f=1.; for(int i=0;i<6;i++){if(i>=mi)break;pmm*=f*st;f+=2.;}",
+    "  float P=pmm;",
+    "  if(l>mi){float p1=ct*(2.*float(mi)+1.)*pmm;P=p1;",
+    "    for(int ll=2;ll<8;ll++){int L=mi+ll;if(L>l)break;float pl=(ct*(2.*float(L)-1.)*p1-(float(L+mi)-1.)*pmm)/float(L-mi);pmm=p1;p1=pl;P=pl;}}",
+    "  float v=k.w*R*P,ph=k.z*atan(p.y,p.x);",
+    "  return v*vec2(cos(ph),sin(ph));",
+    "}",
+    "vec2 cmul(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}",
+    "void main(){",
+    "  vec2 uv=(gl_FragCoord.xy-.5*uRes)/(.5*uRes.y)-vec2(0.,2.*uOff);",
+    "  vec3 rd=normalize(uF+uv.x*uTanH*uR+uv.y*uTanH*uU), ro=uCam;",
+    // background: deep space blue with a faint central bloom
+    "  float vig=length(uv);",
+    "  vec3 bg=vec3(.010,.012,.026)+vec3(.020,.022,.050)*exp(-vig*vig*.9)+vec3(.012,.006,.020)*exp(-dot(uv-vec2(.6,-.4),uv-vec2(.6,-.4))*1.5);",
+    "  float b=dot(ro,rd),c=dot(ro,ro)-uRb*uRb,h=b*b-c;",
+    "  vec3 acc=vec3(0.); float T=1.;",
+    "  if(h>0.){",
+    "    h=sqrt(h); float t0=max(-b-h,0.),t1=-b+h;",
+    "    const int N=120; float dt=(t1-t0)/float(N);",
+    "    float t=t0+dt*hash(gl_FragCoord.xy);",
+    "    vec3 cn=normalize(uCam);",
+    "    for(int i=0;i<N;i++){",
+    "      vec3 p=ro+rd*t; t+=dt;",
+    "      if(uCut>.5&&dot(p,cn)>0.)continue;",
+    "      vec2 psi=cmul(uC0,ket(p,uK0));",
+    "      if(uNK>1.5)psi+=cmul(uC1,ket(p,uK1));",
+    "      float d=dot(psi,psi)/uMaxD;",
+    "      if(d<1e-4)continue;",
+    // a soft luminous sheet where the density crosses ~10% of its peak gives the lobes an edge
+    "      float lg=log(d/.1)/.42, shell=exp(-lg*lg);",
+    "      float e=(pow(d,uGamma)+.10*shell)*dt*uGain;",
+    "      vec3 col=uPhaseMode>.5?pal(atan(psi.y,psi.x)/6.2831853+.5):dpal(min(d,1.));",
+    "      acc+=T*col*e*(1.+.6*shell);",
+    "      T*=exp(-e*.55);",
+    "      if(T<.02)break;",
+    "    }",
+    "  }",
+    "  acc*=uDim;",
+    // the proton: a tiny warm point of light, hidden behind dense cloud
+    "  float tn=max(dot(-ro,rd),0.); vec3 q=ro+rd*tn; float dn=length(q);",
+    "  acc+=vec3(1.,.78,.5)*.55*exp(-dn*dn/(uRb*uRb)*9000.)+vec3(1.,.6,.4)*.06*exp(-dn*dn/(uRb*uRb)*600.);",
+    // measurement flash
+    "  if(uFlash.w>0.){float tf=max(dot(uFlash.xyz-ro,rd),0.);float df=length(ro+rd*tf-uFlash.xyz)/uRb;",
+    "    acc+=vec3(.75,.95,1.)*uFlash.w*(exp(-df*df*7000.)*2.4+exp(-df*df*260.)*.35);}",
+    "  vec3 col=1.-exp(-acc*1.15);",
+    "  float lum=dot(col,vec3(.299,.587,.114)); col=max(mix(vec3(lum),col,1.28),0.);",
+    "  col=bg*(1.-clamp(max(col.r,max(col.g,col.b)),0.,1.))+col;",
+    "  col=pow(col,vec3(.92));",
+    "  col+=(hash(gl_FragCoord.xy+.37)-.5)/255.;",
+    "  gl_FragColor=vec4(col,1.);",
+    "}"
+  ].join("\n");
+
+  var VS_PTS = [
+    "attribute vec4 a; attribute float hue;",
+    "uniform vec3 uCam,uR,uU,uF; uniform float uTanH,uAspect,uNow,uPx,uOff;",
+    "varying float vA; varying vec3 vC;",
+    "vec3 pal(float h){vec3 c0=vec3(.30,.86,1.0),c1=vec3(.58,.40,1.0),c2=vec3(1.0,.36,.62),c3=vec3(1.0,.76,.32);float g=h*6.2831853;",
+    "float w0=pow(.5+.5*cos(g),2.2),w1=pow(.5+.5*cos(g-1.5708),2.2),w2=pow(.5+.5*cos(g-3.14159),2.2),w3=pow(.5+.5*cos(g-4.71239),2.2);",
+    "return (c0*w0+c1*w1+c2*w2+c3*w3)/(w0+w1+w2+w3);}",
+    "void main(){",
+    "  vec3 v=a.xyz-uCam; float z=dot(v,uF);",
+    "  gl_Position=vec4(dot(v,uR)/(uTanH*uAspect),dot(v,uU)/uTanH+2.*uOff*z,0.,z);",
+    "  float age=uNow-abs(a.w), life=a.w<0.?7.:14.;",
+    "  float fresh=exp(-age*4.);",
+    "  vA=clamp(1.-age/life,0.,1.)*(z>0.?1.:0.);",
+    "  vC=mix(pal(hue)*1.25,vec3(1.),.35+.65*fresh);",
+    "  gl_PointSize=uPx*(a.w<0.?(2.6+9.*fresh):1.8+2.*fresh);",
+    "}"
+  ].join("\n");
+  var FS_PTS = [
+    "precision mediump float; varying float vA; varying vec3 vC;",
+    "void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;float a=exp(-r*3.2)*vA;if(a<.003)discard;gl_FragColor=vec4(vC*a,a);}"
+  ].join("\n");
+
+  function compile(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < n; i++) { var info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+    return { p: p, u: u };
+  }
+  var vol, pts;
+  try { vol = program(VS_QUAD, FS_VOL); pts = program(VS_PTS, FS_PTS); }
+  catch (err) { document.getElementById("nogl").style.display = "grid"; document.getElementById("intro").remove(); return; }
+
+  var quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+  var MAXP = 9000, P_STRIDE = 5, pdata = new Float32Array(MAXP * P_STRIDE), pcount = 0, phead = 0, totalDetections = 0;
+  var pbuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pbuf);
+  gl.bufferData(gl.ARRAY_BUFFER, pdata.byteLength, gl.DYNAMIC_DRAW);
+  var pdirty = false;
+  function addPoint(s, now, single) {
+    var o = phead * P_STRIDE;
+    pdata[o] = s.x; pdata[o + 1] = s.y; pdata[o + 2] = s.z;
+    pdata[o + 3] = single ? -Math.max(now, 1e-3) : Math.max(now, 1e-3);   // sign marks single shots
+    pdata[o + 4] = s.hue;
+    phead = (phead + 1) % MAXP; pcount = Math.min(MAXP, pcount + 1); pdirty = true;
+    totalDetections++;
+  }
+  function clearPoints() { pcount = 0; phead = 0; totalDetections = 0; pdirty = true; }
+
+  /* ---------- sizing: render below native resolution, adapt to frame time ---------- */
+  var DPR = Math.min(window.devicePixelRatio || 1, 2), scale = 0.75, W = 0, H = 0, OFF = 0;
+  function resize() {
+    // lift the atom into the space above the control dock
+    var dock = document.getElementById("dock"), dh = dock ? dock.getBoundingClientRect().height : 0;
+    OFF = Math.min(0.16, 0.42 * (dh + 24) / window.innerHeight);
+    var w = Math.max(1, Math.round(window.innerWidth * DPR * scale)), h = Math.max(1, Math.round(window.innerHeight * DPR * scale));
+    if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; }
+  }
+  window.addEventListener("resize", resize);
+
+  /* ---------- camera ---------- */
+  function camera() {
+    // fit the width too on portrait screens
+    var D = derived.r97 * 3.3 * state.zoom * Math.max(1, 0.7 / (window.innerWidth / window.innerHeight));
+    var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch), cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    // z is up (the quantization axis), camera orbits around it
+    var pos = [D * cp * cy, D * cp * sy, D * sp];
+    var f = [-pos[0] / D, -pos[1] / D, -pos[2] / D];
+    var r = norm3(cross(f, [0, 0, 1])), u = cross(r, f);
+    return { pos: pos, f: f, r: r, u: u, tanH: Math.tan(0.5 * 38 * Math.PI / 180) };
+  }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm3(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+
+  /* ---------- interaction ---------- */
+  var pointers = {}, pinch0 = null, lastMove = 0;
+  canvas.addEventListener("pointerdown", function (e) {
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag");
+    state.vyaw = 0; state.vpitch = 0;
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    var p = pointers[e.pointerId]; if (!p) return;
+    var ids = Object.keys(pointers);
+    if (ids.length === 2) {
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      p.x = e.clientX; p.y = e.clientY;
+      var dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0) state.zoom = clamp(state.zoom * pinch0 / dist, 0.42, 2.2);
+      pinch0 = dist; return;
+    }
+    var dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    state.yaw -= dx * 0.006; state.pitch = clamp(state.pitch + dy * 0.006, -1.45, 1.45);
+    state.vyaw = -dx * 0.006; state.vpitch = dy * 0.006; lastMove = performance.now();
+  });
+  function up(e) {
+    delete pointers[e.pointerId]; pinch0 = null;
+    if (!Object.keys(pointers).length) canvas.classList.remove("drag");
+    if (performance.now() - lastMove > 80) { state.vyaw = 0; state.vpitch = 0; }
+  }
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    state.zoom = clamp(state.zoom * Math.exp(e.deltaY * 0.0012), 0.42, 2.2);
+  }, { passive: false });
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- UI ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var presetHost = $("presets");
+  PRESETS.forEach(function (p, i) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.dataset.id = p.id;
+    b.innerHTML = p.name + '<span class="s">' + p.sub + "</span>";
+    b.title = "Preset " + (i + 1);
+    b.addEventListener("click", function () { applyPreset(p.id); });
+    presetHost.appendChild(b);
+  });
+
+  function fillSelects(box, k) {
+    var s = box.querySelectorAll("select"), opts = function (sel, lo, hi, cur, fmt) {
+      sel.innerHTML = "";
+      for (var v = lo; v <= hi; v++) { var o = document.createElement("option"); o.value = v; o.textContent = fmt ? fmt(v) : v; if (v === cur) o.selected = true; sel.appendChild(o); }
+    };
+    opts(s[0], 1, 5, k.n);
+    opts(s[1], 0, k.n - 1, k.l, function (v) { return LETTERS[v]; });
+    opts(s[2], -k.l, k.l, k.m, function (v) { return v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0"; });
+  }
+  function syncEditors() {
+    fillSelects($("ket0"), state.kets[0]); fillSelects($("ket1"), state.kets[1]);
+    $("ket1").classList.toggle("off", !state.two); $("phaseBox").classList.toggle("off", !state.two);
+    $("secondBtn").setAttribute("aria-pressed", String(state.two));
+    $("phaseSel").value = String(state.phaseFrac);
+    document.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.id === state.presetId)); });
+  }
+  ["ket0", "ket1"].forEach(function (id, idx) {
+    $(id).addEventListener("change", function (e) {
+      var f = e.target.dataset.f, v = parseInt(e.target.value, 10), k = state.kets[idx];
+      var n = k.n, l = k.l, m = k.m;
+      if (f === "n") { n = v; l = Math.min(l, n - 1); m = clamp(m, -l, l); }
+      if (f === "l") { l = v; m = clamp(m, -l, l); }
+      if (f === "m") m = v;
+      state.kets[idx] = makeKet(n, l, m);
+      if (idx === 1) state.two = true;
+      state.presetId = null; onStateChange();
+    });
+  });
+  $("phaseSel").addEventListener("change", function () { state.phaseFrac = parseFloat(this.value); state.presetId = null; onStateChange(); });
+  $("secondBtn").addEventListener("click", function () { state.two = !state.two; state.presetId = null; onStateChange(); });
+
+  function toggle(btnId, key, after) {
+    $(btnId).addEventListener("click", function () { state[key] = !state[key]; this.setAttribute("aria-pressed", String(state[key])); if (after) after(); });
+  }
+  toggle("phaseBtn", "phaseColor");
+  toggle("cutBtn", "cut");
+  toggle("pauseBtn", "paused", function () { $("pauseBtn").textContent = state.paused ? "Play" : "Pause"; });
+  toggle("streamBtn", "stream", function () { if (!state.stream) fadeCloudTo(1); else fadeCloudTo(0.32); });
+  $("speed").addEventListener("input", function () { state.speed = parseFloat(this.value); });
+  $("glow").addEventListener("input", function () { state.glow = parseFloat(this.value); });
+  $("measureBtn").addEventListener("click", measureOnce);
+  $("miniBtn").addEventListener("click", function () {
+    var min = $("dock").classList.toggle("min");
+    this.textContent = min ? "Show controls" : "Hide controls";
+    resize();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /SELECT|INPUT/.test(e.target.tagName)) return;
+    var k = e.key.toLowerCase();
+    if (k === " ") { e.preventDefault(); $("pauseBtn").click(); }
+    else if (k === "m") measureOnce();
+    else if (k === "c") $("cutBtn").click();
+    else if (k === "p") $("phaseBtn").click();
+    else if (k === "s") $("streamBtn").click();
+    else if (/^[1-7]$/.test(k)) applyPreset(PRESETS[+k - 1].id);
+  });
+
+  function applyPreset(id) {
+    var p = PRESETS.filter(function (q) { return q.id === id; })[0];
+    state.kets = [makeKet.apply(null, p.kets[0]), makeKet.apply(null, p.kets[1] || nextKet(p.kets[0]))];
+    state.two = p.kets.length > 1; state.phaseFrac = p.phase; state.presetId = id;
+    state.t = 0;
+    onStateChange();
+  }
+  function nextKet(k) { var n = Math.min(5, k[0] + 1); return [n, Math.min(k[1] + 1, n - 1), k[2]]; }
+
+  function onStateChange() {
+    rederive(); syncEditors(); clearPoints();
+    var p = PRESETS.filter(function (q) { return q.id === state.presetId; })[0];
+    var bl = $("blurb");
+    bl.style.opacity = 0;
+    setTimeout(function () { bl.textContent = p ? p.blurb : ""; bl.style.opacity = 1; }, 180);
+  }
+
+  function updateLabels() {
+    var d = derived, ks = d.ks;
+    var phase = ["", "i", "−", "−i"][Math.round(state.phaseFrac * 2) % 4];
+    var html;
+    if (ks.length === 1) html = "ψ <span class='op'>=</span> |" + ketName(ks[0]) + "⟩";
+    else html = "ψ <span class='op'>= (</span>|" + ketName(ks[0]) + "⟩ <span class='op'>" +
+      (phase === "−" || phase === "−i" ? "−" : "+") + "</span> " + (phase.indexOf("i") >= 0 ? "i" : "") +
+      "|" + ketName(ks[1]) + "⟩<span class='op'>)/√2</span>";
+    $("ketLabel").innerHTML = html;
+    var facts;
+    if (ks.length === 2 && d.dE > 1e-9) {
+      var dEev = d.dE * HARTREE_EV, T = 2 * Math.PI * HBAR_EV_S / dEev;
+      facts = "ΔE = <b>" + dEev.toFixed(dEev < 1 ? 3 : 2) + " eV</b> · real beat period <b>" + fmtTime(T) +
+        "</b><br>shown slowed by about <b>10<sup>" + Math.round(Math.log10(7 / T)) + "</sup>×</b>";
+    } else {
+      var E = ks[0].E * HARTREE_EV;
+      facts = "E = <b>" + E.toFixed(3) + " eV</b> · a stationary state<br>|ψ|² is frozen; only the phase turns";
+    }
+    $("facts").innerHTML = facts;
+  }
+  function fmtTime(s) {
+    if (s < 1e-15) return (s * 1e18).toFixed(0) + " as";
+    if (s < 1e-12) return (s * 1e15).toFixed(2) + " fs";
+    return (s * 1e12).toFixed(2) + " ps";
+  }
+
+  /* ---------- measurement animation ---------- */
+  var dim = 1, dimTarget = 1, flash = null, collapseUntil = 0;
+  function fadeCloudTo(v) { dimTarget = v; }
+  function measureOnce() {
+    var c = coefs(state.t), s = sample(c, 80), now = performance.now() / 1000;
+    addPoint(s, now, true);
+    flash = { x: s.x, y: s.y, z: s.z, t0: now };
+    dim = Math.min(dim, 0.05);              // the cloud collapses onto the detection...
+    collapseUntil = now + 0.35;
+  }
+
+  /* ---------- frame loop ---------- */
+  var last = performance.now(), frameAvg = 16, frames = 0, autoSpin = true, reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) { state.paused = true; $("pauseBtn").setAttribute("aria-pressed", "true"); $("pauseBtn").textContent = "Play"; }
+
+  function frame(nowMs) {
+    var dtReal = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+    var now = nowMs / 1000;
+
+    // adaptive resolution: keep the frame time near 16-22 ms
+    frameAvg = frameAvg * 0.94 + dtReal * 1000 * 0.06; frames++;
+    if (frames > 40 && frames % 30 === 0) {
+      if (frameAvg > 24 && scale > 0.42) { scale = Math.max(0.42, scale - 0.08); resize(); }
+      else if (frameAvg < 15 && scale < 1) { scale = Math.min(1, scale + 0.05); resize(); }
+    }
+
+    if (!state.paused) state.t += dtReal * derived.timeScale * state.speed;
+
+    // camera drift and inertia
+    if (!Object.keys(pointers).length) {
+      state.yaw += state.vyaw; state.pitch = clamp(state.pitch + state.vpitch, -1.45, 1.45);
+      state.vyaw *= 0.94; state.vpitch *= 0.94;
+      if (!reduced && Math.abs(state.vyaw) < 1e-4) state.yaw += dtReal * 0.06;
+    }
+
+    // ...and spreads back out
+    if (now > collapseUntil) dim += (dimTarget - dim) * (1 - Math.exp(-dtReal * 1.6));
+
+    var c = coefs(state.t);
+    if (state.stream) {
+      var nNew = Math.min(60, Math.max(4, Math.round(dtReal * 1400)));
+      for (var i = 0; i < nNew; i++) addPoint(sample(c, 12), now, false);
+    }
+    if (frames % 6 === 0) {
+      $("count").innerHTML = totalDetections ? "<b>" + totalDetections.toLocaleString() + "</b> detection" + (totalDetections === 1 ? "" : "s") : "";
+    }
+
+    var cam = camera();
+    gl.viewport(0, 0, W, H);
+
+    // volume
+    gl.disable(gl.BLEND);
+    gl.useProgram(vol.p);
+    var u = vol.u;
+    gl.uniform2f(u.uRes, W, H);
+    gl.uniform3fv(u.uCam, cam.pos); gl.uniform3fv(u.uR, cam.r); gl.uniform3fv(u.uU, cam.u); gl.uniform3fv(u.uF, cam.f);
+    gl.uniform1f(u.uTanH, cam.tanH); gl.uniform1f(u.uRb, derived.Rb);
+    var ks = derived.ks, k1 = ks[1] || ks[0];
+    gl.uniform4f(u.uK0, ks[0].n, ks[0].l, ks[0].m, ks[0].norm);
+    gl.uniform4f(u.uK1, k1.n, k1.l, k1.m, k1.norm);
+    gl.uniform2f(u.uC0, c[0][0], c[0][1]);
+    gl.uniform2f(u.uC1, (c[1] || c[0])[0], (c[1] || c[0])[1]);
+    gl.uniform1f(u.uNK, ks.length);
+    gl.uniform1f(u.uMaxD, derived.maxD);
+    gl.uniform1f(u.uGain, derived.gain * state.glow);
+    gl.uniform1f(u.uGamma, GAMMA);
+    gl.uniform1f(u.uPhaseMode, state.phaseColor ? 1 : 0);
+    gl.uniform1f(u.uCut, state.cut ? 1 : 0);
+    gl.uniform1f(u.uDim, dim);
+    gl.uniform1f(u.uOff, OFF);
+    var fl = 0;
+    if (flash) { var age = now - flash.t0; fl = Math.exp(-age * 1.7); if (fl < 0.01) flash = null; }
+    gl.uniform4f(u.uFlash, flash ? flash.x : 0, flash ? flash.y : 0, flash ? flash.z : 0, fl);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    var aq = gl.getAttribLocation(vol.p, "a");
+    gl.enableVertexAttribArray(aq); gl.vertexAttribPointer(aq, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disableVertexAttribArray(aq);
+
+    // detections
+    if (pcount) {
+      gl.useProgram(pts.p);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pbuf);
+      if (pdirty) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, pdata); pdirty = false; }
+      var pu = pts.u;
+      gl.uniform3fv(pu.uCam, cam.pos); gl.uniform3fv(pu.uR, cam.r); gl.uniform3fv(pu.uU, cam.u); gl.uniform3fv(pu.uF, cam.f);
+      gl.uniform1f(pu.uTanH, cam.tanH); gl.uniform1f(pu.uAspect, W / H); gl.uniform1f(pu.uNow, now); gl.uniform1f(pu.uOff, OFF);
+      gl.uniform1f(pu.uPx, Math.max(1, DPR * scale * Math.min(1.4, 900 / Math.max(window.innerHeight, 400))));
+      var aa = gl.getAttribLocation(pts.p, "a"), ah = gl.getAttribLocation(pts.p, "hue");
+      gl.enableVertexAttribArray(aa); gl.vertexAttribPointer(aa, 4, gl.FLOAT, false, P_STRIDE * 4, 0);
+      gl.enableVertexAttribArray(ah); gl.vertexAttribPointer(ah, 1, gl.FLOAT, false, P_STRIDE * 4, 16);
+      gl.drawArrays(gl.POINTS, 0, pcount);
+      gl.disableVertexAttribArray(aa); gl.disableVertexAttribArray(ah);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- links: #orbit, #4,1,0 or #2,1,1+3,2,2,1 (last number: phase in units of pi/2) ---------- */
+  function fromHash() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (!h) return false;
+    if (PRESETS.some(function (p) { return p.id === h; })) { applyPreset(h); return true; }
+    var parts = h.split("+").map(function (t) { return t.split(",").map(Number); });
+    var ok = parts.length >= 1 && parts.length <= 2 && parts.every(function (k) {
+      return k.length >= 3 && k[0] >= 1 && k[0] <= 5 && k[1] >= 0 && k[1] < k[0] && Math.abs(k[2]) <= k[1] && k.every(function (v) { return v === Math.round(v); });
+    });
+    if (!ok) return false;
+    state.kets = [makeKet(parts[0][0], parts[0][1], parts[0][2]), parts[1] ? makeKet(parts[1][0], parts[1][1], parts[1][2]) : makeKet.apply(null, nextKet(parts[0]))];
+    state.two = parts.length === 2; state.phaseFrac = parts[1] && parts[1][3] ? (parts[1][3] % 4) / 2 : 0; state.presetId = null; state.t = 0;
+    onStateChange();
+    return true;
+  }
+  window.addEventListener("hashchange", fromHash);
+
+  // phones start with the compact dock, so the atom gets the screen
+  if (window.innerWidth < 760) { $("dock").classList.add("min"); $("miniBtn").textContent = "Show controls"; }
+
+  /* ---------- boot ---------- */
+  if (!fromHash()) applyPreset("orbit");
+  resize();
+  requestAnimationFrame(function (t) { last = t; frame(t); });
+  setTimeout(function () { $("intro").classList.add("gone"); }, reduced ? 0 : 1500);
+  setTimeout(function () { var i = $("intro"); if (i) i.remove(); }, 4000);
+})();
+</script>

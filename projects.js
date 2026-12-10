@@ -102,6 +102,59 @@ var ProjectsNav = (function () {
     });
   }
 
+  /* Element 115 is a tile you can knock on: three quick clicks (or taps),
+     typing "psi", or the old up-up-down-down code opens /quantum/. It is
+     deliberately left out of PROJECTS above. */
+  function wireQuantum(basePath) {
+    var tile = document.querySelector('nav .tile');
+    var target = basePath + 'quantum/index.html';
+    var going = false;
+
+    var css = document.createElement('style');
+    css.textContent =
+      '@keyframes q-collapse{0%{transform:none;box-shadow:0 0 0 0 rgba(143,227,255,0)}' +
+      '35%{transform:scale(1.18) rotate(-4deg);box-shadow:0 0 0 6px rgba(143,227,255,.25),0 0 28px 8px rgba(199,155,255,.45)}' +
+      '100%{transform:scale(.05) rotate(90deg);opacity:0;box-shadow:0 0 60px 30px rgba(143,227,255,0)}}' +
+      '@keyframes q-fade{to{opacity:1}}' +
+      '.q-collapse{animation:q-collapse .6s cubic-bezier(.5,0,.75,0) forwards}' +
+      '.q-veil{position:fixed;inset:0;background:#03040a;opacity:0;z-index:999;pointer-events:none;animation:q-fade .45s ease .25s forwards}' +
+      '.q-knock{animation:q-knock .22s ease}' +
+      '@keyframes q-knock{50%{transform:scale(.92)}}';
+    document.head.appendChild(css);
+
+    function go() {
+      if (going) return;
+      going = true;
+      if (tile) tile.classList.add('q-collapse');
+      var veil = document.createElement('div');
+      veil.className = 'q-veil';
+      document.body.appendChild(veil);
+      setTimeout(function () { window.location.href = target; }, 700);
+    }
+
+    if (tile) {
+      var knocks = [];
+      tile.addEventListener('click', function () {
+        var now = Date.now();
+        knocks = knocks.filter(function (t) { return now - t < 1200; });
+        knocks.push(now);
+        tile.classList.remove('q-knock'); void tile.offsetWidth; tile.classList.add('q-knock');
+        if (knocks.length >= 3) go();
+      });
+    }
+
+    var CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
+    var typed = [];
+    document.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      typed.push((e.key || '').toLowerCase());
+      if (typed.length > CODE.length) typed.shift();
+      var tail = typed.join(',');
+      if (tail.slice(-'p,s,i'.length) === 'p,s,i' || tail === CODE.join(',')) go();
+    });
+  }
+
   function init(basePath) {
     basePath = basePath || '';
     var trigger = document.getElementById('projects-trigger');
@@ -114,6 +167,7 @@ var ProjectsNav = (function () {
       wireDropdown(trigger, menu);
     }
     wireMobileToggle(toggle, links);
+    wireQuantum(basePath);
   }
 
   return { init: init, PROJECTS: PROJECTS };
